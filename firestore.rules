@@ -1,0 +1,18 @@
+rules_version='2';
+service cloud.firestore{match /databases/{d}/documents{
+  function adm(){return request.auth!=null&&request.auth.token.admin==true}
+  function aut(){return request.auth!=null&&request.auth.token.autor==true&&request.auth.token.email_verified==true}
+  /* NOVAS coleções. Junte com as regras que você já tem para obras/usuários/comentários (leitura pública só do que for público). */
+  match /submissoes/{id}{
+    allow create: if aut()&&request.resource.data.uid==request.auth.uid&&request.resource.data.status=="pendente"&&request.resource.data.declaracao==true
+      &&request.resource.data.titulo is string&&request.resource.data.titulo.size()<=100&&request.resource.data.keys().hasOnly(['uid','titulo','origem','declaracao','termo','paginas','status','criado']);
+    allow read: if adm()||(request.auth!=null&&resource.data.uid==request.auth.uid);
+    allow update,delete: if adm();
+  }
+  match /autores/{u}{allow read: if adm()||request.auth.uid==u;allow write: if false}
+  match /aceites/{id}{allow read: if adm();allow write: if false}
+  match /denuncias/{id}{allow read,update: if adm();allow create,delete: if false}
+  match /ocultas/{id}{allow read: if true;allow write: if adm()}
+  match /obras_md/{o}{allow read: if true;allow write: if adm();match /caps/{c}{allow read: if true;allow write: if adm()}}
+  match /{document=**}{allow read,write: if false}
+}}
