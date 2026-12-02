@@ -1,7 +1,9 @@
 const {onCall,HttpsError}=require("firebase-functions/v2/https");
 const admin=require("firebase-admin");admin.initializeApp();
 const db=admin.firestore(),TS=admin.firestore.FieldValue.serverTimestamp,R="southamerica-east1";
-const O={region:R,enforceAppCheck:true};
+/* App Check só é exigido se ENFORCE_APPCHECK=true em functions/.env (e o site precisa ter a chave em js/config.js) */
+const O={region:R,enforceAppCheck:process.env.ENFORCE_APPCHECK==="true"};
+const dono=t=>!!t&&(t.email||"").toLowerCase()===(process.env.OWNER_EMAIL||"").toLowerCase()&&t.email_verified===true;
 const ip=r=>(r.rawRequest.headers["x-forwarded-for"]||"").split(",")[0].trim()||r.rawRequest.ip||"";
 const bad=m=>new HttpsError("invalid-argument",m);
 const s=(v,n)=>String(v||"").slice(0,n);
@@ -19,7 +21,7 @@ exports.registrarAceite=onCall(O,async r=>{
    O ADM vê as denúncias de direitos autorais primeiro e oculta com 1 clique no painel (rápido,
    mas com uma pessoa olhando antes). Limite por IP é só uma primeira barreira (X-Forwarded-For
    pode ser forjado por quem chama a função direto); o limite por alvo é o que realmente impede
-   that um mesmo título seja inundado de denúncias para forçar prioridade/ocultação. */
+   que um mesmo título seja inundado de denúncias para forçar prioridade/ocultação. */
 exports.denunciar=onCall(O,async r=>{
   const d=r.data||{};if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email||"")||s(d.detalhes,2000).length<10)throw bad("dados");
   const alvo=s(d.alvo,300),meu=ip(r),h1=new Date(Date.now()-3600e3),h24=new Date(Date.now()-86400e3);
@@ -34,7 +36,7 @@ exports.denunciar=onCall(O,async r=>{
 });
 /* só admin define quem é autor (claims ficam no token e são checadas pelas regras) */
 exports.definirPapel=onCall(O,async r=>{
-  if(!r.auth?.token.admin)throw new HttpsError("permission-denied","negado");
+  if(!r.auth||!(r.auth.token.admin||dono(r.auth.token)))throw new HttpsError("permission-denied","negado");
   const {uid,autor}=r.data||{};if(!/^[\w-]{10,40}$/.test(uid||""))throw bad("uid");
   const u=await admin.auth().getUser(uid);
   await admin.auth().setCustomUserClaims(uid,{...(u.customClaims||{}),autor:autor===true});

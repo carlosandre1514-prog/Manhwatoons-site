@@ -1,4 +1,7 @@
 {
-  "indexes": [],
+  "indexes": [
+    {"collectionGroup": "denuncias", "queryScope": "COLLECTION", "fields": [{"fieldPath": "ip", "order": "ASCENDING"}, {"fieldPath": "criado", "order": "ASCENDING"}]},
+    {"collectionGroup": "denuncias", "queryScope": "COLLECTION", "fields": [{"fieldPath": "alvo", "order": "ASCENDING"}, {"fieldPath": "criado", "order": "ASCENDING"}]}
+  ],
   "fieldOverrides": []
 }

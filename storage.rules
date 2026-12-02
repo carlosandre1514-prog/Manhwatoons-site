@@ -1,11 +1,12 @@
 rules_version='2';
 service firebase.storage{match /b/{b}/o{
-  function adm(){return request.auth!=null&&request.auth.token.admin==true}
+  function adm(){return request.auth!=null&&(request.auth.token.admin==true||(request.auth.token.email=="carlosandre.ad1514@gmail.com"&&request.auth.token.email_verified==true))}
+  /* envios de autores: só o próprio autor aprovado grava; só ele e o admin leem */
   match /pendentes/{uid}/{sub}/{f}{
     allow create: if request.auth!=null&&request.auth.uid==uid&&request.auth.token.autor==true&&request.auth.token.email_verified==true
       &&request.resource.size<5*1024*1024&&request.resource.contentType.matches('image/(jpeg|png|webp)');
     allow read: if adm()||(request.auth!=null&&request.auth.uid==uid);
     allow update,delete: if adm();
   }
-  match /{all=**}{allow read,write: if false}  /* ajuste se você já guarda capas públicas em outro caminho */
+  match /{all=**}{allow read,write: if false}
 }}

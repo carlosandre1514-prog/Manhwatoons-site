@@ -1,83 +1,50 @@
 # Manhwa Toons
 
-Site de leitura de manhwas e webtoons (HTML, CSS e JavaScript puro) ligado ao Firebase.
+Site de leitura de manhwas e webtoons (HTML, CSS e JavaScript puro) com Firebase, ImageKit (imagens) e um Worker da Cloudflare (assina os envios).
 
 ## Estrutura
 
-```
-manhwa-toons-site/
-├── index.html               Páginas do site (todas as telas)
-├── manifest.webmanifest     Permite instalar o site como app
-├── css/
-│   └── style.css            Visual (preto + verde neon, responsivo)
-├── js/
-│   ├── app.js               Telas, leitor infinito, painel ADM (interface)
-│   ├── config.js            Endereço do assinador e e-mail do admin
-│   └── firebase.js          Login, banco de dados e envio de imagens
-├── assets/
-│   └── icons/               Ícone do app (favicon, iPhone, 192 e 512)
-├── firestore.rules          Regras de segurança do banco
-├── signer/worker.js         Assinador de envios (Cloudflare Worker gratuito) para o ImageKit
-├── firestore.indexes.json   Índices do Firestore (vazio, não precisa de nenhum)
-├── firebase.json            Configuração de hospedagem e regras
-└── .firebaserc              Projeto: manhwatoons-f384c
-```
-
-## Configuração no console do Firebase (uma vez só)
-
-1. **Authentication > Método de login:** ative **E-mail/senha**.
-2. **Authentication > Configurações > Domínios autorizados:** adicione o domínio onde o site vai ficar (por exemplo `seuusuario.github.io`). `localhost` já vem liberado.
-3. **Firestore Database:** crie o banco (modo produção).
-4. **Regras:** copie o conteúdo de `firestore.rules` em Firestore > Regras e publique. Ou, com a Firebase CLI: `firebase deploy --only firestore:rules`.
-5. **Imagens:** ficam no ImageKit (o Firebase Storage não é mais usado). Veja a seção abaixo.
-
-## ImageKit (imagens)
-
-1. Crie a conta em imagekit.io. Em **Developer options** copie: **URL endpoint**, **Public key** e **Private key**.
-2. Cloudflare > Workers & Pages > Create > Worker: cole o conteúdo de `signer/worker.js` e faça o deploy.
-3. No Worker > Settings > Variables: `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY` (tipo Secret), `FIREBASE_PROJECT` = `manhwatoons-f384c`, `ADMIN_EMAIL` = `carlosandre.ad1514@gmail.com`.
-4. Cole o endereço do Worker em `SIGNER_URL` no `js/config.js`.
-
-A chave privada fica só no Worker. Só admins recebem assinatura de envio. Limite do formulário: 5 MB por imagem.
-
-## Administrador e conta única
-
-- O e-mail do dono está em `js/config.js`, em `firestore.rules` e em `worker/wrangler.toml` (`carlosandre.ad1514@gmail.com`). Crie a conta com ele, **confirme o e-mail** pelo link recebido e entre de novo: o Painel ADM aparece sozinho.
-- Cada Gmail só cria uma conta: o Firebase já bloqueia e-mail idêntico (Authentication > Configurações > "Uma conta por endereço de e-mail"). Endereços parecidos são permitidos.
-
-
-## Outros administradores (manual)
-
-O dono já é admin automaticamente. Para promover outra pessoa, use a aba Usuários do painel, ou faça assim:
-
-1. Abra o site e crie sua conta em "Criar conta".
-2. No console, vá em Firestore > coleção `users` > seu documento.
-3. Mude o campo `role` de `user` para `admin`.
-4. Recarregue o site. Em **Perfil** vai aparecer o **Painel ADM**.
-
-Depois, outros admins podem ser promovidos pelo próprio painel (aba Usuários).
-
-## Coleções do Firestore
-
-| Caminho | Campos |
+| Pasta/arquivo | Para que serve |
 |---|---|
-| `users/{uid}` | `name`, `email`, `role` (`user` ou `admin`), `fav` (ids de obras), `pr` (progresso por obra), `last`, `createdAt` |
-| `obras/{obraId}` | `title`, `genre`, `status`, `synopsis`, `cover` (URL), `rating`, `chapters`, `createdAt`, `updatedAt` |
-| `obras/{obraId}/capitulos/{número}` | `number`, `pages` (lista de URLs), `createdAt` |
-| `obras/{obraId}/capitulos/{número}/comentarios/{id}` | `uid`, `name`, `text`, `createdAt` |
-| `tickets/{id}` | `uid`, `name`, `email`, `subject`, `message`, `status` (`aberto` ou `resolvido`), `createdAt` |
+| `index.html`, `css/`, `js/` | Site dos leitores (home, obra, leitor, biblioteca, chat, jornada, perfil) |
+| `js/config.js` | Configurações públicas: Worker, e-mail do dono, bucket do Storage, chave do App Check |
+| `admin/` | **Painel ADM** (obras, capítulos, MangaDex, tickets, usuários, home, revisão, denúncias, autores). Endereço: `seusite/admin/` |
+| `signer/worker.js` | Código do Worker (Cloudflare). Não é publicado no site; é colado no painel da Cloudflare |
+| `functions/` | Cloud Functions (cadastro de autor, denúncia, papel de autor). Opcional, exige plano Blaze |
+| `firestore.rules`, `storage.rules` | Regras de segurança. **Sempre publique o arquivo inteiro** |
+| `sw.js` | Service worker (site continua abrindo sem internet quando já foi visitado) |
 
-Se o seu projeto já usa outros nomes de coleção, troque o objeto `C` no começo de `js/firebase.js`.
+## Como o acesso de administrador funciona
+
+É admin quem: (1) usa o e-mail do dono (`js/config.js` e `firestore.rules`) **com e-mail confirmado**, ou (2) tem `role = admin` no documento dele em `users`, ou (3) tem o claim `admin` (opcional, `scripts/dar-admin.js`). O próprio usuário **não consegue** mudar o próprio `role`: as regras bloqueiam.
+Para promover alguém: painel ADM > Usuários > "Tornar admin".
+
+## Configuração (uma vez só)
+
+1. **Firebase > Authentication:** ative E-mail/senha. Em Configurações, política de senha com mínimo de 10 e domínios autorizados (o domínio do site, ex.: `seuusuario.github.io`).
+2. **Firestore:** crie o banco e cole `firestore.rules` inteiro em Regras > Publicar. Os índices de `firestore.indexes.json` só são necessários com as Functions.
+3. **ImageKit + Cloudflare:** crie o Worker com `signer/worker.js` e as variáveis `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY` (Secret), `FIREBASE_PROJECT`, `ADMIN_EMAIL` e, de preferência, `ALLOWED_ORIGIN` (ex.: `https://seuusuario.github.io`). O endereço do Worker vai em `SIGNER_URL` no `js/config.js`.
+4. **Cadastro de autores (opcional):** precisa do plano Blaze, de `firebase deploy --only functions,storage` e do bucket correto em `STORAGE_BUCKET` (`js/config.js`).
+5. **App Check (opcional):** crie uma chave reCAPTCHA Enterprise, cole em `APPCHECK_SITE_KEY` (`js/config.js`) e troque `ENFORCE_APPCHECK=true` em `functions/.env`.
 
 ## Publicar
 
-- **Firebase Hosting:** `firebase deploy --only hosting`
-- **GitHub Pages:** envie toda a pasta para o repositório e ative o Pages.
+- **GitHub Pages:** envie a pasta inteira ao repositório. (Os cabeçalhos de segurança de `firebase.json` só valem no Firebase Hosting.)
+- **Firebase Hosting:** `firebase deploy --only hosting,firestore:rules`.
+- Abra sempre por `https://` (ou `localhost`). Pelo `file://` os módulos do Firebase não carregam.
 
-Abra sempre por um endereço `https://` (ou `localhost`). Abrir `index.html` direto do disco (`file://`) não funciona, porque o navegador bloqueia os módulos do Firebase.
+## Links
+
+`#obra=ID` abre uma obra e `#leitor=ID/CAPÍTULO` abre um capítulo. A obra tem os botões **Compartilhar** e **Denunciar**. A denúncia procura o `ID` do link; "Ocultar agora" no painel esconde a obra (ou o capítulo do MangaDex) do site na hora.
+
+## Coleções do Firestore
+
+`obras/{id}` (+ `capitulos/{n}` + `comentarios`), `users`, `perfis`, `tickets`, `chat`, `banners`, `trilhos`, `ocultas`, `niveis`, `marcas`, `jornada`, `leituras`, `favs`, `leitores`, `submissoes`, `autores`, `aceites`, `denuncias`.
 
 ## Limitações conhecidas
 
-- Excluir uma obra apaga os capítulos, mas não remove as imagens do ImageKit nem os comentários antigos. Limpe manualmente pelo console se precisar.
-- A nota (`rating`) das obras novas começa como "—" e ainda não há sistema de avaliação.
-- As imagens têm limite de 2 MB cada no formulário e 5 MB nas regras.
+- **XP e rankings:** as regras limitam o ganho (até 50 por evento, cada evento só conta uma vez), mas quem conhece o código ainda consegue inventar eventos. Para proteção total, mover o XP para uma Cloud Function.
+- Excluir uma obra apaga os capítulos, mas não as imagens do ImageKit.
+- Cada imagem enviada pelo painel tem até 5 MB. O site pede ao ImageKit versões reduzidas (capas 400 px, páginas 1000 px).
+- O Worker assina qualquer pasta do ImageKit: se quiser mais proteção, limite pasta e tamanho no painel do ImageKit.
+- Conteúdo do MangaDex/scanlation: o site só mostra as páginas a partir do MangaDex e dá o crédito, mas confirme com um profissional as regras de direitos autorais e revise os termos antes de divulgar.

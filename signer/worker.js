@@ -6,7 +6,7 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")
 export default {
   async fetch(req, env) {
     const cors = {
-      "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*",
+      "Access-Control-Allow-Origin": env.ALLOWED_ORIGIN || "*", "Vary": "Origin",
       "Access-Control-Allow-Methods": "GET, OPTIONS",
       "Access-Control-Allow-Headers": "Authorization",
     };
@@ -54,7 +54,7 @@ export default {
 
     // Assinatura do ImageKit: HMAC-SHA1(chave privada, token + expire)
     const t = crypto.randomUUID();
-    const expire = Math.floor(Date.now() / 1000) + 600;
+    const expire = Math.floor(Date.now() / 1000) + 120;
     const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(env.IMAGEKIT_PRIVATE_KEY),
       { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
     const sig = hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(t + expire)));

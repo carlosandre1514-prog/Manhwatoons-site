@@ -208,3 +208,5 @@ footer button{color:var(--mu)}
 .nc[data-fx=lago] .nc-av::before{content:"";position:absolute;inset:-40%;z-index:1;border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 50%,rgba(255,255,255,.5) 58%,rgba(255,158,199,.4) 70%,transparent 84%);filter:blur(2px);animation:ncfh 3.5s ease-in-out infinite}
 .nc-ch[data-fx=lago] .nc-av{margin-top:8px}
 @media (prefers-reduced-motion:reduce){.nc[data-fx=lago] .nc-av::after,.nc[data-fx=lago] .nc-av::before{animation:none}}
+a.ch{display:flex;align-items:center;justify-content:space-between;text-decoration:none;color:inherit}a.ch[hidden]{display:none}
+.cred{display:block;color:var(--mu);font-size:12px;font-weight:400;margin:2px 0 6px}

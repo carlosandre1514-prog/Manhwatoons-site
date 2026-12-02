@@ -1,7 +1,8 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendEmailVerification,updateProfile,sendPasswordResetEmail,signOut} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {getFirestore,collection,doc,getDoc,getDocs,setDoc,addDoc,updateDoc,deleteDoc,query,where,orderBy,limit,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import {SIGNER_URL,ADMIN_EMAIL} from "./config.js";
+import {initializeAppCheck,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app-check.js";
+import {ADMIN_EMAIL,STORAGE_BUCKET,APPCHECK_SITE_KEY} from "./config.js";
 import {mdPages} from "./mdapi.js";
 
 const firebaseConfig = {
@@ -9,10 +10,13 @@ const firebaseConfig = {
   authDomain: "manhwatoons-f384c.firebaseapp.com",
   databaseURL: "https://manhwatoons-f384c-default-rtdb.firebaseio.com",
   projectId: "manhwatoons-f384c",
+  storageBucket: STORAGE_BUCKET,
   messagingSenderId: "518512384379",
   appId: "1:518512384379:web:33ebcf1a5e37b4d41e45de"
 };
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const app=initializeApp(firebaseConfig);
+if(APPCHECK_SITE_KEY){try{initializeAppCheck(app,{provider:new ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY),isTokenAutoRefreshEnabled:true})}catch(e){}}
+const auth=getAuth(app),db=getFirestore(app);
 
 // Nomes das coleções (troque aqui se o seu projeto usa outros nomes)
 const C={obras:"obras",users:"users",tickets:"tickets"};
@@ -20,9 +24,11 @@ const C={obras:"obras",users:"users",tickets:"tickets"};
 let WID=[],UID=null,ROLE="user",SIGN=false,MYT=[],pt,cmt,mb=0;
 
 /* ---------- utilidades ---------- */
-const AE={"auth/invalid-credential":"E-mail ou senha incorretos.","auth/wrong-password":"E-mail ou senha incorretos.","auth/user-not-found":"E-mail ou senha incorretos.","auth/too-many-requests":"Muitas tentativas. Tente de novo em alguns minutos.","auth/network-request-failed":"Sem conexão com a internet.","auth/email-already-in-use":"Este e-mail já está em uso.","auth/weak-password":"Senha fraca. Use 6 caracteres ou mais.","auth/invalid-email":"E-mail inválido.","auth/operation-not-allowed":"O login por e-mail e senha não está ativado no Firebase."};
+const AE={"auth/invalid-credential":"E-mail ou senha incorretos.","auth/wrong-password":"E-mail ou senha incorretos.","auth/user-not-found":"E-mail ou senha incorretos.","auth/too-many-requests":"Muitas tentativas. Tente de novo em alguns minutos.","auth/network-request-failed":"Sem conexão com a internet.","auth/email-already-in-use":"Este e-mail já está em uso.","auth/weak-password":"Senha fraca. Use 10 caracteres ou mais.","auth/invalid-email":"E-mail inválido.","auth/operation-not-allowed":"O login por e-mail e senha não está ativado no Firebase."};
 const am=e=>AE[e.code]||"Não foi possível concluir. Tente de novo.";
 const isOwner=u=>!!u&&(u.email||"").toLowerCase()===ADMIN_EMAIL&&u.emailVerified;
+const ik=(u,w)=>typeof u==="string"&&/^https:\/\/ik\.imagekit\.io\//.test(u)&&u.indexOf("?")<0?u+"?tr=w-"+w+",q-80":u;
+const HID=new Set();
 const readLocal=()=>{try{return JSON.parse(localStorage.getItem("mt2"))||{}}catch(e){return {}}};
 
 /* ---------- favoritos e progresso (guardados por id da obra) ---------- */
@@ -45,23 +51,26 @@ function persist(){
 }
 window.sv=persist;window.WID=WID;
 window.isA=()=>!!UID&&ROLE==="admin";
-window.recarregarObras=async()=>{await loadObras();refresh();await loadAdm()};
 
 /* ---------- obras e capítulos ---------- */
 async function loadObras(){
   const cur=WID.length?stateIds():readLocal(),cid=WID[S.cur];
-  const snap=await getDocs(query(collection(db,C.obras),orderBy("updatedAt","desc")));
-  [W,G,ST,U,SY,WID,CL,TS].forEach(a=>{a.length=0});Object.keys(CP).forEach(k=>delete CP[k]);
-  snap.docs.forEach((d,i)=>{const o=d.data();WID.push(d.id);
+  const [snap,oc]=await Promise.all([getDocs(query(collection(db,C.obras),orderBy("updatedAt","desc"),limit(300))),getDocs(collection(db,"ocultas")).catch(()=>null)]);
+  HID.clear();if(oc)oc.docs.forEach(d=>HID.add(d.id));
+  const docs=snap.docs.filter(d=>!HID.has(d.id)&&!HID.has(d.data().mdId));
+  [W,G,ST,U,SY,WID,CL,TS].forEach(a=>{a.length=0});[CP,CPM].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));
+  docs.forEach((d,i)=>{const o=d.data();WID.push(d.id);
     const nums=Array.isArray(o.chNums)?o.chNums.slice().sort((a,b)=>a-b):Array.from({length:o.chapters||0},(_,k)=>k+1);CL.push(nums);
-    W.push([o.title||"Sem título",o.cover?"url("+o.cover+") center/cover":GR[i%GR.length],o.rating||"—",nums.length]);
-    G.push(o.genre||"Fantasia");ST.push(o.status||"Em lançamento");SY.push(o.synopsis||"");U.push(snap.size-i);TS.push(o.updatedAt&&o.updatedAt.toMillis?o.updatedAt.toMillis():0)});
+    W.push([o.title||"Sem título",o.cover?"url("+ik(o.cover,400)+") center/cover":GR[i%GR.length],o.rating||"—",nums.length]);
+    G.push(o.genre||"Fantasia");ST.push(o.status||"Em lançamento");SY.push(o.synopsis||"");U.push(docs.length-i);TS.push(o.updatedAt&&o.updatedAt.toMillis?o.updatedAt.toMillis():0)});
   LN.length=0;for(let i=0;i<Math.min(4,W.length);i++)LN.push(i);
   applyState(cur);const k=WID.indexOf(cid);S.cur=k>-1?k:0;
 }
 async function loadCap(w,n){
   const k=w+"-"+n;if(CP[k]||!WID[w])return;
-  try{const d=await getDoc(doc(db,C.obras,WID[w],"capitulos",String(lb(w,n))));const x=d.exists()?d.data():{};let p=x.pages||[];if(!p.length&&x.md)p=await mdPages(x.md);if(p.length)CP[k]=p}catch(e){}
+  try{const d=await getDoc(doc(db,C.obras,WID[w],"capitulos",String(lb(w,n))));const x=d.exists()?d.data():{};
+    if(x.md&&HID.has(x.md))return;CPM[k]={md:!!x.md,g:x.grupo||""};
+    let p=(x.pages||[]).map(u=>ik(u,1000));if(!p.length&&x.md)p=await mdPages(x.md);if(p.length)CP[k]=p}catch(e){}
 }
 const rl0=window.rl;
 window.rl=async function(){
@@ -86,7 +95,7 @@ async function loadCm(){
 }
 $("cs").onclick=async()=>{
   const v=$("ci").value.trim();if(v.length<2)return;if(!UID){go("login");return}
-  try{await addDoc(collection(db,C.obras,WID[S.cur],"capitulos",String(lb(S.cur,S.cap)),"comentarios"),{uid:UID,name:$("pn").textContent,text:v.slice(0,500),createdAt:serverTimestamp()});$("ci").value="";await loadCm()}
+  try{await addDoc(collection(db,C.obras,WID[S.cur],"capitulos",String(lb(S.cur,S.cap)),"comentarios"),{uid:UID,name:(auth.currentUser.displayName||"Leitor").slice(0,60),text:v.slice(0,500),createdAt:serverTimestamp()});$("ci").value="";await loadCm()}
   catch(x){alert("Não foi possível comentar agora.")}
 };
 
@@ -100,7 +109,7 @@ $("fl").onsubmit=async e=>{
 };
 $("fc").onsubmit=async e=>{
   e.preventDefault();const n=$("cn").value.trim();
-  const v=[er("cn",n.length>=3?"":"Use pelo menos 3 caracteres."),er("ce",RE.test($("ce").value)?"":"Digite um e-mail válido."),er("cp",$("cp").value.length>=6?"":"A senha precisa ter 6 caracteres ou mais."),er("cq",$("cq").value===$("cp").value&&$("cq").value?"":"As senhas não coincidem."),er("ct",$("ct").checked?"":"Aceite os termos para criar a conta.")];
+  const v=[er("cn",n.length>=3?"":"Use pelo menos 3 caracteres."),er("ce",RE.test($("ce").value)?"":"Digite um e-mail válido."),er("cp",$("cp").value.length>=10?"":"A senha precisa ter 10 caracteres ou mais."),er("cq",$("cq").value===$("cp").value&&$("cq").value?"":"As senhas não coincidem."),er("ct",$("ct").checked?"":"Aceite os termos para criar a conta.")];
   if(v.includes(false))return;const btn=e.submitter;if(btn)btn.disabled=true;
   try{
     SIGN=true;
@@ -134,9 +143,9 @@ async function onUser(u){
       await sendEmailVerification(u).then(()=>alert("Enviamos um link de confirmação para "+u.email+". Abra o e-mail, confirme e entre de novo para virar administrador.")).catch(()=>{});
     }
   }
-  let d=s.data();
-  if(isOwner(auth.currentUser)&&d.role!=="admin"){try{await updateDoc(r,{role:"admin"});d={...d,role:"admin"}}catch(e){}}
-  UID=u.uid;ROLE=d.role||"user";
+  let d=s.data(),tk=false;
+  try{tk=(await u.getIdTokenResult(true)).claims.admin===true}catch(e){}
+  UID=u.uid;ROLE=(isOwner(auth.currentUser)||tk||d.role==="admin")?"admin":"user";
   logged(d.name||u.email.split("@")[0],u.email);
   const loc=readLocal();
   applyState({fav:[...new Set([...(d.fav||[]),...(loc.fav||[])])],pr:{...(loc.pr||{}),...(d.pr||{})},last:d.last||loc.last||null});
@@ -162,93 +171,17 @@ $("fs").onsubmit=async e=>{
   e.preventDefault();if(!UID){go("login");return}
   const m=$("sm").value.trim();if(!er("sm",m.length>=10?"":"Descreva com pelo menos 10 caracteres."))return;
   const btn=e.submitter;btn.disabled=true;
-  try{await addDoc(collection(db,C.tickets),{uid:UID,name:$("pn").textContent,email:auth.currentUser.email,subject:$("sa").value,message:m.slice(0,1000),status:"aberto",createdAt:serverTimestamp()});$("sm").value="";await loadMyT()}
+  try{await addDoc(collection(db,C.tickets),{uid:UID,name:$("pn").textContent.slice(0,60),email:auth.currentUser.email,subject:$("sa").value,message:m.slice(0,1000),status:"aberto",createdAt:serverTimestamp()});$("sm").value="";await loadMyT()}
   catch(x){er("sm","Não foi possível enviar. Tente de novo.")}finally{btn.disabled=false}
 };
 
-/* ---------- painel ADM ---------- */
-async function loadAdm(){
-  if(!isA())return;
-  try{
-    const [t,u]=await Promise.all([getDocs(query(collection(db,C.tickets),orderBy("createdAt","desc"),limit(50))),getDocs(collection(db,C.users))]);
-    AD.tickets=t.docs.map(d=>{const x=d.data();return [x.subject+": "+(x.message||"").slice(0,50),(x.name||"Usuário")+" · "+(x.status==="resolvido"?"Resolvido":"Aberto"),x.status==="resolvido"?0:1,d.id]});
-    AD.users=u.docs.map(d=>{const x=d.data();return [x.name||"Sem nome",(x.email||"")+" · "+(x.role==="admin"?"Admin":"Leitor"),d.id,x.role||"user"]});
-    const cs=await Promise.all(V().map(i=>getDocs(query(collection(db,C.obras,WID[i],"capitulos"),orderBy("number","desc"),limit(5))).then(s=>s.docs.map(d=>[W[i][0]+" · Cap. "+d.data().number,ST[i],i,d.data().number]))));
-    AD.caps=cs.flat();
-  }catch(e){}
-  ar();
-}
-$("al").onclick=async e=>{
-  const d=e.target.dataset;
-  try{
-    if(d.dl!==undefined){
-      const i=+d.dl;
-      if(AD.t===0){
-        if(!confirm("Excluir esta obra e todos os capítulos?"))return;
-        const id=WID[i],cs=await getDocs(collection(db,C.obras,id,"capitulos"));
-        await Promise.all(cs.docs.map(x=>deleteDoc(x.ref)));await deleteDoc(doc(db,C.obras,id));
-      }else if(AD.t===1){
-        const r=AD.caps[i];if(!confirm("Excluir "+r[0]+"?"))return;
-        const id=WID[r[2]];await deleteDoc(doc(db,C.obras,id,"capitulos",String(r[3])));
-        const nums=(CL[r[2]]||[]).filter(x=>x!==r[3]);
-        await updateDoc(doc(db,C.obras,id),{chNums:nums,chapters:nums.length});
-      }
-      await loadObras();refresh();await loadAdm();
-    }
-    if(d.rs!==undefined){const r=AD.tickets[+d.rs];await updateDoc(doc(db,C.tickets,r[3]),{status:"resolvido"});r[2]=0;r[1]=r[1].replace("Aberto","Resolvido");ar()}
-    if(d.rl!==undefined){
-      const r=AD.users[+d.rl],nr=r[3]==="admin"?"user":"admin";
-      if(r[2]===UID&&nr==="user"&&!confirm("Você vai remover seu próprio acesso de administrador. Continuar?"))return;
-      await updateDoc(doc(db,C.users,r[2]),{role:nr});if(r[2]===UID)ROLE=nr;await loadAdm();
-    }
-    if(d.ed!==undefined)fm("o",+d.ed);
-    if(d.nw)fm(d.nw);
-  }catch(x){alert("Não foi possível concluir: "+(x.code||x.message))}
-};
-async function up(path,f){
-  if(f.size>5*1024*1024)throw new Error("maximo_5mb");
-  const t=await auth.currentUser.getIdToken();
-  const a=await fetch(SIGNER_URL,{headers:{Authorization:"Bearer "+t}});
-  const k=await a.json().catch(()=>({}));
-  if(!a.ok||!k.signature)throw new Error(k.error||"assinatura_"+a.status);
-  const i=path.lastIndexOf("/"),fd=new FormData();
-  fd.append("file",f);fd.append("fileName",path.slice(i+1));fd.append("folder","/"+path.slice(0,i));
-  fd.append("useUniqueFileName","false");fd.append("publicKey",k.publicKey);
-  fd.append("signature",k.signature);fd.append("expire",k.expire);fd.append("token",k.token);
-  const r=await fetch("https://upload.imagekit.io/api/v1/files/upload",{method:"POST",body:fd});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok||!j.url)throw new Error(j.message||"upload_"+r.status);
-  return j.url;
-}
-$("ff").onsubmit=async e=>{
-  e.preventDefault();const b=e.submitter,t0=b.textContent,msg=m=>{$("fe").textContent=m};
-  b.disabled=true;b.textContent="Salvando…";msg("");
-  try{
-    if(FD.k==="o"){
-      const t=$("ft").value.trim();if(t.length<2)return msg("Digite o título da obra.");
-      const ed=FD.ed>-1,id=ed?WID[FD.ed]:doc(collection(db,C.obras)).id;
-      let cover;if(FD.files&&FD.files[0])cover=await up("capas/"+id+"-"+Date.now(),FD.files[0]);
-      const o={title:t,genre:$("fgn").value,status:$("fst").value,synopsis:$("fsy").value.trim(),updatedAt:serverTimestamp()};
-      if(cover)o.cover=cover;if(!ed){o.rating="—";o.chapters=0;o.createdAt=serverTimestamp()}
-      await setDoc(doc(db,C.obras,id),o,{merge:true});at2(0);
-    }else{
-      const wi=+$("fw").value,txt=$("fn").value.trim().replace(",",".");
-      if(!/^\d+(\.\d+)?$/.test(txt))return msg("Digite o número do capítulo (ex.: 0, 1, 1.5, 121).");
-      const n=Number(txt);
-      if(!FD.files||!FD.files.length)return msg("Envie pelo menos uma página.");
-      const id=WID[wi],urls=[];
-      for(let k=0;k<FD.files.length;k++){
-        b.textContent="Enviando "+(k+1)+"/"+FD.files.length+"…";
-        urls.push(await up("paginas/"+id+"/"+String(n).replace(".","_")+"/"+String(k).padStart(3,"0")+"-"+Date.now(),FD.files[k]));
-      }
-      await setDoc(doc(db,C.obras,id,"capitulos",String(n)),{number:n,pages:urls,createdAt:serverTimestamp()});
-      const nums=Array.from(new Set([...(CL[wi]||[]),n])).sort((a,b)=>a-b);
-      await updateDoc(doc(db,C.obras,id),{chNums:nums,chapters:nums.length,updatedAt:serverTimestamp()});
-      at2(1);
-    }
-    await loadObras();refresh();go("adm");await loadAdm();
-  }catch(x){msg("Não foi possível salvar: "+(x.code||x.message||"erro")+(x.code?"":" (envio da imagem). Confira o Worker assinador e as chaves do ImageKit."))}
-  finally{b.disabled=false;b.textContent=t0}
+/* ---------- reportar problema no capítulo ---------- */
+$("rp").onclick=async()=>{
+  if(!UID){go("login");return}
+  const o=$("ro"),id=WID[S.cur];o.hidden=false;o.textContent="Enviando…";
+  try{await addDoc(collection(db,C.tickets),{uid:UID,name:$("pn").textContent.slice(0,60),email:auth.currentUser.email,subject:"Erro em capítulo",message:("Obra: "+(W[S.cur]?W[S.cur][0]:"?")+" ("+id+"), capítulo "+lb(S.cur,S.cap)+". Problema reportado pelo leitor.").slice(0,1000),status:"aberto",createdAt:serverTimestamp()});
+    o.textContent="Recebemos o aviso sobre o capítulo "+lb(S.cur,S.cap)+". Obrigado!"}
+  catch(x){o.textContent="Não foi possível enviar agora. Tente de novo."}
 };
 
 /* ---------- telas ---------- */
@@ -269,10 +202,10 @@ function refresh(){
   stats();$("radm").hidden=!isA();
 }
 const go0=window.go;
-window.go=function(v,i){go0(v,i);if(v==="suporte")loadMyT();if(v==="adm")loadAdm();if(v==="perfil"){stats();$("radm").hidden=!isA()}};
+window.go=function(v,i){go0(v,i);if(v==="suporte")loadMyT();if(v==="perfil"){stats();$("radm").hidden=!isA()}};
 
 /* ---------- início ---------- */
-AD.tickets=[];AD.users=[];AD.caps=[];CM.length=0;
+CM.length=0;
 const ready=loadObras().catch(x=>{fail("Não foi possível carregar","Verifique sua conexão e as regras do Firestore ("+(x.code||"erro")+").")});
-ready.then(refresh);
+ready.then(()=>{refresh();if(window.hs)hs()});
 onAuthStateChanged(auth,u=>{if(SIGN)return;u?onUser(u):offUser()});

@@ -23,7 +23,7 @@ const nt=document.createElement("div");nt.id="ntp";nt.hidden=true;nt.style.cssTe
 btn.onclick=e=>{e.stopPropagation();nt.hidden=!nt.hidden};document.addEventListener("click",e=>{if(!nt.hidden&&!nt.contains(e.target))nt.hidden=true});
 document.querySelector("header").prepend(btn);
 
-const sec=document.createElement("section");sec.className="v";sec.id="chat";$$("adm").after(sec);
+const sec=document.createElement("section");sec.className="v";sec.id="chat";$$("jornada").after(sec);
 sec.innerHTML='<h2 class="ch-t">Comunidade</h2><div class="ch-p" id="chp"></div><div class="ch-l" id="chl"></div><form class="ch-f" id="chf"><input class="ch-i" id="chi" maxlength="500" autocomplete="off" placeholder="Escreva uma mensagem…"><button class="ch-s" type="submit">Enviar</button></form><div class="ch-e" id="che"></div>';
 let un=null,unA=null,foto="",ult=0,av=null;
 const AVX=()=>{try{return localStorage.getItem("chx")}catch(e){return null}};

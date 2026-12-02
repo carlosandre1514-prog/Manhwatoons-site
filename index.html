@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Figtree:wght@400;500;700&family=Poppins:wght@600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=27">
+<link rel="stylesheet" href="css/style.css?v=28">
 <link rel="stylesheet" href="css/auth.css?v=2">
 <link rel="preload" as="image" href="assets/video/login-poster.jpg">
 </head>
@@ -67,7 +67,7 @@
 <h1 id="ot"></h1>
 <p id="os" style="color:var(--mu);max-width:56ch"></p>
 <div class="st" id="ost"></div>
-<div class="btns"><button class="pri" id="ol" data-go="leitor">Começar a ler</button><button class="sec" id="ofv" style="border-color:var(--bd)"></button></div>
+<div class="btns"><button class="pri" id="ol" data-go="leitor">Começar a ler</button><button class="sec" id="ofv" style="border-color:var(--bd)"></button><button class="sec" id="osh" style="border-color:var(--bd)">Compartilhar</button><button class="sec" id="odn" style="border-color:var(--bd)">Denunciar</button></div>
 </div>
 </div>
 <h2>Capítulos</h2>
@@ -168,7 +168,7 @@
 <form class="au" id="fd" novalidate>
 <button type="button" class="au-back" data-go="home">← Início</button>
 <h1>Denunciar conteúdo</h1>
-<p class="s">Direitos autorais, conteúdo ilegal ou dados pessoais expostos. Obras denunciadas são ocultadas enquanto analisamos.</p>
+<p class="s">Direitos autorais, conteúdo ilegal ou dados pessoais expostos. Analisamos cada denúncia e, se procedente, a obra é ocultada ou removida. Respondemos por e-mail.</p>
 <div class="hp" aria-hidden="true"><input type="text" id="dhp" tabindex="-1" autocomplete="off"></div>
 <label>Link ou título da obra<input class="fi" type="text" id="dl" maxlength="300"></label>
 <label>Motivo<select class="fi" id="dm"><option value="autoral">Violação de direitos autorais</option><option value="ilegal">Conteúdo ilegal</option><option value="dados">Dados pessoais expostos</option><option value="outro">Outro</option></select></label>
@@ -196,6 +196,7 @@
 <div class="sts"><div><b id="s1">0</b>obras lidas</div><div><b id="sfv">3</b>favoritos</div><div><b id="s2">0</b>capítulos alcançados</div><div><b id="s3">—</b>membro desde</div></div>
 <button class="ch" data-go="lib" data-i="2"><span>Meus favoritos</span><small id="pfn">3</small></button>
 <label class="ch" style="cursor:pointer"><span>Avisar de novos capítulos</span><input type="checkbox" checked style="accent-color:#00e05c;width:18px;height:18px"></label>
+<a class="ch" id="radm" href="admin/" hidden><span>Painel ADM</span><small>Gerenciar o site</small></a>
 <button class="ch" data-go="suporte"><span>Ajuda e suporte</span><small>Abrir ticket</small></button>
 <button class="ch" id="sair" style="color:var(--seal)"><span>Sair da conta</span></button>
 </section>
@@ -253,12 +254,11 @@
 <nav class="bot" id="bot" aria-label="Menu principal"></nav>
 
 <noscript>Ative o JavaScript para usar o Manhwa Toons.</noscript>
-<script src="js/app.js?v=28"></script>
+<script src="js/app.js?v=29"></script>
 <script src="js/auth-fx.js?v=2" defer></script>
-<script type="module" src="js/firebase.js?v=28"></script>
-<script type="module" src="js/extras.js?v=28"></script>
-<script type="module" src="js/chat.js?v=28"></script>
-<script type="module" src="js/autor.js?v=1"></script>
-<script type="module" src="js/mangadex.js?v=28"></script>
+<script type="module" src="js/firebase.js?v=29"></script>
+<script type="module" src="js/extras.js?v=29"></script>
+<script type="module" src="js/chat.js?v=29"></script>
+<script type="module" src="js/autor.js?v=2"></script>
 </body>
 </html>

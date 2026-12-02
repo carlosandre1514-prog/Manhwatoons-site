@@ -1,10 +1,10 @@
 /* Cadastro de autor, envio de obra e denúncia. Usa o app Firebase já iniciado em js/firebase.js
    (use a MESMA versão do SDK que o firebase.js importa; troque o número abaixo se for diferente). */
-import {getApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,createUserWithEmailAndPassword,sendEmailVerification,updateProfile} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
-import {getFirestore,collection,doc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import {getStorage,ref,uploadBytes} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+import {getApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,sendEmailVerification,updateProfile} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {getFunctions,httpsCallable} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
+import {getFirestore,collection,doc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {getStorage,ref,uploadBytes} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js";
 const TERMO="autor-2026-11-28",REGIAO="southamerica-east1",MAXB=5*1048576;
 const q=s=>document.querySelector(s),EM=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const app=()=>getApp(),fn=n=>httpsCallable(getFunctions(app(),REGIAO),n);
@@ -52,6 +52,6 @@ const l=q("#dl").value.trim(),m=q("#dem").value.trim(),d=q("#dd").value.trim();
 if(l.length<3)return msg("#der","Informe o link ou o título da obra.");if(!EM.test(m))return msg("#der","Informe um e-mail válido.");
 if(d.length<10)return msg("#der","Explique o motivo com um pouco mais de detalhe.");if(!q("#dv").checked)return msg("#der","Confirme que as informações são verdadeiras.");
 const b=e.submitter;b.disabled=true;
-try{await fn("denunciar")({alvo:l,motivo:q("#dm").value,email:m,detalhes:d});q("#dok").hidden=false;q("#dok").textContent="Denúncia recebida. A obra será ocultada enquanto analisamos e você receberá resposta por e-mail."}
+try{await fn("denunciar")({alvo:l,motivo:q("#dm").value,email:m,detalhes:d});q("#dok").hidden=false;q("#dok").textContent="Denúncia recebida. Vamos analisar e responder por e-mail."}
 catch(x){msg("#der","Não foi possível enviar agora. Tente de novo em alguns minutos.")}
 finally{b.disabled=false}});

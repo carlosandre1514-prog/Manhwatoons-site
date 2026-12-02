@@ -1,18 +1,124 @@
 rules_version='2';
 service cloud.firestore{match /databases/{d}/documents{
-  function adm(){return request.auth!=null&&request.auth.token.admin==true}
-  function aut(){return request.auth!=null&&request.auth.token.autor==true&&request.auth.token.email_verified==true}
-  /* NOVAS coleções. Junte com as regras que você já tem para obras/usuários/comentários (leitura pública só do que for público). */
+
+  /* ---------- funções ---------- */
+  function signed(){return request.auth!=null}
+  function owner(){return signed()&&request.auth.token.email=="carlosandre.ad1514@gmail.com"&&request.auth.token.email_verified==true}
+  /* admin = dono (e-mail confirmado) OU claim admin OU users/{uid}.role == "admin" */
+  function adm(){return signed()&&(owner()||request.auth.token.admin==true||(exists(/databases/$(d)/documents/users/$(request.auth.uid))&&get(/databases/$(d)/documents/users/$(request.auth.uid)).data.role=="admin"))}
+  function aut(){return signed()&&request.auth.token.autor==true&&request.auth.token.email_verified==true}
+  function mine(u){return signed()&&request.auth.uid==u}
+  function str(v,n){return v is string&&v.size()<=n}
+  /* marca de uso único: impede contar/pagar XP duas vezes pelo mesmo evento */
+  function marcaNova(mk){return mk is string&&mk.size()<=200&&!exists(/databases/$(d)/documents/marcas/$(mk))&&existsAfter(/databases/$(d)/documents/marcas/$(mk))&&getAfter(/databases/$(d)/documents/marcas/$(mk)).data.uid==request.auth.uid}
+  function xpAtual(){return exists(/databases/$(d)/documents/niveis/$(request.auth.uid))?get(/databases/$(d)/documents/niveis/$(request.auth.uid)).data.xp:0}
+  function delta(campo){return request.resource.data[campo]-(resource==null?0:resource.data[campo])}
+
+  /* ---------- catálogo (leitura pública, escrita só do admin) ---------- */
+  match /obras/{o}{
+    allow read: if true;
+    allow write: if adm();
+    match /capitulos/{c}{
+      allow read: if true;
+      allow write: if adm();
+      match /comentarios/{m}{
+        allow read: if true;
+        allow create: if signed()&&request.resource.data.keys().hasOnly(['uid','name','text','createdAt'])
+          &&request.resource.data.uid==request.auth.uid&&str(request.resource.data.name,60)
+          &&str(request.resource.data.text,500)&&request.resource.data.text.size()>=1&&request.resource.data.createdAt==request.time;
+        allow delete: if adm()||mine(resource.data.uid);
+      }
+    }
+  }
+  match /banners/{id}{allow read: if true;allow write: if adm()}
+  match /trilhos/{id}{allow read: if true;allow write: if adm()}
+  match /ocultas/{id}{allow read: if true;allow write: if adm()}
+
+  /* ---------- usuários ---------- */
+  match /users/{u}{
+    allow get: if mine(u)||adm();
+    allow list: if adm();
+    allow create: if mine(u)&&request.resource.data.keys().hasOnly(['name','email','role','createdAt','fav','pr','last'])
+      &&request.resource.data.role=="user"&&str(request.resource.data.name,60)&&str(request.resource.data.email,254);
+    /* o próprio usuário NÃO consegue mexer no campo role */
+    allow update: if adm()||(mine(u)&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fav','pr','pf','last','avSignAt','name']));
+    allow delete: if adm();
+  }
+  match /perfis/{u}{
+    allow read: if true;
+    allow write: if mine(u)&&request.resource.data.keys().hasOnly(['nome','foto'])&&str(request.resource.data.nome,60)
+      &&str(request.resource.data.foto,500)&&(request.resource.data.foto==""||request.resource.data.foto.matches('^https://.*'));
+  }
+
+  /* ---------- suporte ---------- */
+  match /tickets/{t}{
+    allow create: if signed()&&request.resource.data.keys().hasOnly(['uid','name','email','subject','message','status','createdAt'])
+      &&request.resource.data.uid==request.auth.uid&&request.resource.data.status=="aberto"
+      &&str(request.resource.data.subject,100)&&str(request.resource.data.message,1000)&&request.resource.data.message.size()>=10
+      &&str(request.resource.data.name,60)&&request.resource.data.createdAt==request.time;
+    allow read: if adm()||(signed()&&resource.data.uid==request.auth.uid);
+    allow update,delete: if adm();
+  }
+
+  /* ---------- chat ---------- */
+  match /chat/{id}{
+    allow read: if true;
+    allow create: if signed()&&request.resource.data.keys().hasOnly(['uid','nome','foto','texto','xp','criado','tipo'])
+      &&request.resource.data.uid==request.auth.uid&&str(request.resource.data.nome,40)
+      &&str(request.resource.data.texto,500)&&request.resource.data.texto.size()>=1
+      &&str(request.resource.data.foto,500)&&(request.resource.data.foto==""||request.resource.data.foto.matches('^https://.*'))
+      &&request.resource.data.criado==request.time
+      &&(!('tipo' in request.resource.data)||adm())
+      &&(!('xp' in request.resource.data)||(request.resource.data.xp is int&&request.resource.data.xp<=xpAtual()));
+    allow delete: if adm()||mine(resource.data.uid);
+  }
+
+  /* ---------- XP, jornada e rankings ---------- */
+  match /niveis/{u}{
+    allow read: if mine(u)||adm();
+    allow create,update: if adm()||(mine(u)&&request.resource.data.keys().hasOnly(['xp','mk','dia','n','ld'])
+      &&request.resource.data.xp is int&&delta('xp')>=0&&delta('xp')<=50&&marcaNova(request.resource.data.mk));
+  }
+  match /marcas/{m}{
+    allow read: if adm();
+    allow create: if signed()&&request.resource.data.keys().hasOnly(['uid'])&&request.resource.data.uid==request.auth.uid
+      &&m.matches('.*'+request.auth.uid+'.*');
+  }
+  match /jornada/{u}{
+    allow read: if mine(u)||adm();
+    allow write: if mine(u)&&request.resource.data.keys().hasOnly(['dias','eq'])&&request.resource.data.dias is list
+      &&request.resource.data.dias.size()<=14&&request.resource.data.eq is int;
+  }
+  match /leituras/{id}{
+    allow read: if true;
+    allow create,update: if signed()&&request.resource.data.keys().hasOnly(['dia','obraId','n','mk'])
+      &&str(request.resource.data.obraId,60)&&request.resource.data.n is int&&delta('n')==1&&marcaNova(request.resource.data.mk);
+  }
+  match /favs/{id}{
+    allow read: if true;
+    allow create,update: if signed()&&request.resource.data.keys().hasOnly(['dia','obraId','n','mk'])
+      &&str(request.resource.data.obraId,60)&&request.resource.data.n is int&&delta('n')==1&&marcaNova(request.resource.data.mk);
+  }
+  match /leitores/{id}{
+    allow read: if true;
+    allow create,update: if signed()&&request.resource.data.keys().hasOnly(['dia','uid','nome','foto','xp','n','mk'])
+      &&request.resource.data.uid==request.auth.uid&&id.matches('.*_'+request.auth.uid)
+      &&str(request.resource.data.nome,60)&&str(request.resource.data.foto,500)
+      &&request.resource.data.xp is int&&request.resource.data.xp<=xpAtual()
+      &&request.resource.data.n is int&&delta('n')==1&&marcaNova(request.resource.data.mk);
+  }
+
+  /* ---------- autores, envios e denúncias ---------- */
   match /submissoes/{id}{
     allow create: if aut()&&request.resource.data.uid==request.auth.uid&&request.resource.data.status=="pendente"&&request.resource.data.declaracao==true
       &&request.resource.data.titulo is string&&request.resource.data.titulo.size()<=100&&request.resource.data.keys().hasOnly(['uid','titulo','origem','declaracao','termo','paginas','status','criado']);
-    allow read: if adm()||(request.auth!=null&&resource.data.uid==request.auth.uid);
+    allow read: if adm()||(signed()&&resource.data.uid==request.auth.uid);
     allow update,delete: if adm();
   }
-  match /autores/{u}{allow read: if adm()||request.auth.uid==u;allow write: if false}
+  match /autores/{u}{allow read: if adm()||mine(u);allow write: if false}
   match /aceites/{id}{allow read: if adm();allow write: if false}
   match /denuncias/{id}{allow read,update: if adm();allow create,delete: if false}
-  match /ocultas/{id}{allow read: if true;allow write: if adm()}
-  match /obras_md/{o}{allow read: if true;allow write: if adm();match /caps/{c}{allow read: if true;allow write: if adm()}}
+
+  /* tudo que não foi listado acima fica fechado */
   match /{document=**}{allow read,write: if false}
 }}
