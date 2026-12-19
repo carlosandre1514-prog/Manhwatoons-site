@@ -36,7 +36,11 @@ exports.denunciar=onCall(O,async r=>{
 });
 /* só admin define quem é autor (claims ficam no token e são checadas pelas regras) */
 exports.definirPapel=onCall(O,async r=>{
-  if(!r.auth||!(r.auth.token.admin||dono(r.auth.token)))throw new HttpsError("permission-denied","negado");
+  if(!r.auth)throw new HttpsError("permission-denied","negado");
+  if(!(r.auth.token.admin===true||dono(r.auth.token))){
+    const u=await db.doc("users/"+r.auth.uid).get();
+    if(!u.exists||u.get("role")!=="admin")throw new HttpsError("permission-denied","negado");
+  }
   const {uid,autor}=r.data||{};if(!/^[\w-]{10,40}$/.test(uid||""))throw bad("uid");
   const u=await admin.auth().getUser(uid);
   await admin.auth().setCustomUserClaims(uid,{...(u.customClaims||{}),autor:autor===true});

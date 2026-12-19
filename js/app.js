@@ -9,7 +9,7 @@ $("chips").onclick=function(e){if(e.target.tagName==="BUTTON"){[].forEach.call($
 function er(i,m){var f=$(i),e=$(i+"e");if(e)e.textContent=m||"";if(f&&f.type!=="checkbox"){f.classList.toggle("bad",!!m);f.setAttribute("aria-invalid",m?"true":"false")}return !m}
 var RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var G=[],gf="Todos";
-function esc(t){return t.replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 $("bf").innerHTML=["Todos","Fantasia","Ação","Aventura","Drama"].map(function(c,i){return '<button class="'+(i?'':'on')+'">'+c+'</button>'}).join("");
 $("bf").onclick=function(e){if(e.target.tagName==="BUTTON"){[].forEach.call($("bf").children,function(b){b.classList.remove("on")});e.target.classList.add("on");gf=e.target.textContent;rs()}};
 $("q").oninput=function(){if(!$("busca").classList.contains("on"))go("busca");rs()};
@@ -34,7 +34,7 @@ setInterval(function(){[].forEach.call(document.querySelectorAll(".ago"),functio
 function V(){return W.map(function(w,i){return i}).filter(function(i){return !W[i][4]})}
 function isA(){return false}
 function cv(w,x){return '<div class="cv" style="--g:'+w[1]+';--x:'+(x*14-30)+'px" aria-hidden="true"><b>'+esc(w[0])+'</b></div>'}
-function cd(i,pg){var w=W[i];return '<button class="card" data-go="obra" data-w="'+i+'" style="width:auto">'+cv(w,i)+'<div class="nm">'+esc(w[0])+'</div>'+(pg!==undefined?'<div class="pg"><i style="width:'+pg+'%"></i></div>':'<div class="m"><svg><use href="#i-star"/></svg>'+w[2]+' · '+ST[i]+'</div>')+'</button>'}
+function cd(i,pg){var w=W[i];return '<button class="card" data-go="obra" data-w="'+i+'" style="width:auto">'+cv(w,i)+'<div class="nm">'+esc(w[0])+'</div>'+(pg!==undefined?'<div class="pg"><i style="width:'+pg+'%"></i></div>':'<div class="m"><svg><use href="#i-star"/></svg>'+esc(w[2])+' · '+esc(ST[i])+'</div>')+'</button>'}
 function fail(t,m){$("et").textContent=t;$("em").textContent=m;go("erro")}
 function go(v,i){
 if(v==="leitor"&&!navigator.onLine)return fail("Sem conexão","Verifique sua internet e tente de novo.");
@@ -44,12 +44,12 @@ if(v==="lib"){LM=i==2?1:0;tab(LM?1:0)}if(v==="home")home();if(v==="obra")ob();if
 document.querySelectorAll("#top button,#bot button").forEach(function(b){var on=+b.dataset.i===k;b.classList.toggle("on",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});window.scrollTo(0,0);ap();if(fs0)fs0=0;else $("mn").focus({preventScroll:true})}
 document.addEventListener("click",function(e){var b=e.target.closest("[data-go],[data-cap]");if(!b)return;var d=b.dataset;if(d.w!==undefined)S.cur=+d.w;if(d.cap!==undefined)S.cap=+d.cap;if(d.last){S.cur=P.last.w;S.cap=P.last.c}S.pg=0;go(d.go||"leitor",d.i)});
 function home(){var v=V();
-$("pop").innerHTML=v.slice(0,12).map(function(i,r){var w=W[i];return '<button class="card" data-go="obra" data-w="'+i+'"><div style="position:relative"><span class="rk">'+(r+1)+'</span>'+cv(w,i)+'</div><div class="nm">'+esc(w[0])+'</div><div class="m"><svg><use href="#i-star"/></svg>'+w[2]+'</div></button>'}).join("");
+$("pop").innerHTML=v.slice(0,12).map(function(i,r){var w=W[i];return '<button class="card" data-go="obra" data-w="'+i+'"><div style="position:relative"><span class="rk">'+(r+1)+'</span>'+cv(w,i)+'</div><div class="nm">'+esc(w[0])+'</div><div class="m"><svg><use href="#i-star"/></svg>'+esc(w[2])+'</div></button>'}).join("");
 $("new").innerHTML=v.slice(0,NC()).map(function(i,r){var w=W[i];return '<button class="li" data-go="leitor" data-w="'+i+'" data-cap="'+Math.max(1,w[3])+'">'+cv(w,i)+'<div class="t"><b>'+esc(w[0])+'</b><span>Capítulo '+lb(i,Math.max(1,w[3]))+' · <span class="ago" data-ts="'+(TS[i]||0)+'">'+ago(TS[i])+'</span></span></div>'+(TS[i]&&Date.now()-TS[i]<864e5?'<span class="new">Novo</span>':'')+'</button>'}).join("");
 var l=P.last,w=W[l.w],c=$("cont");c.hidden=!w||!!w[4];if(!c.hidden)c.innerHTML='<div class="cv" style="--g:'+w[1]+'"></div><div class="t"><b>'+esc(w[0])+'</b><span>Capítulo '+lb(l.w,l.c)+' · '+pcn(l.w)+'% lido</span><div class="pg"><i style="width:'+pcn(l.w)+'%"></i></div></div><svg><use href="#i-play"/></svg>'}
 function ob(){var i=S.cur,w=W[i];if(!w||w[4])return fail("Obra não encontrada","Essa obra foi removida.");
-$("oc").style.setProperty("--g",w[1]);$("oc").innerHTML='<b>'+esc(w[0])+'</b>';$("og").innerHTML='<span class="tag">'+esc(G[i])+'</span><span class="tag">'+ST[i]+'</span>';$("ot").textContent=w[0];$("os").textContent=SY[i]||"Sem sinopse ainda.";
-$("ost").innerHTML='<div><b>'+w[2]+'</b>nota</div><div><b>'+w[3]+'</b>capítulos</div>';
+$("oc").style.setProperty("--g",w[1]);$("oc").innerHTML='<b>'+esc(w[0])+'</b>';$("og").innerHTML='<span class="tag">'+esc(G[i])+'</span><span class="tag">'+esc(ST[i])+'</span>';$("ot").textContent=w[0];$("os").textContent=SY[i]||"Sem sinopse ainda.";
+$("ost").innerHTML='<div><b>'+esc(w[2])+'</b>nota</div><div><b>'+w[3]+'</b>capítulos</div>';
 var f=P.fav.indexOf(i)>-1,pr=P.pf[i];$("ofv").innerHTML='<svg><use href="#i-heart"/></svg>'+(f?"Favoritado":"Favoritar");$("ofv").style.color=f?"var(--gold)":"var(--tx)";
 var cc=pr?Math.min(Math.max(1,W[i][3]),Math.floor(pr)+1):1;$("ol").dataset.cap=cc;$("ol").textContent=pr?"Continuar (cap. "+lb(i,cc)+")":"Começar a ler";
 var n=w[3],h="";if(S.ob!==i){S.ob=i;S.cn=12}for(var c=n;c>Math.max(0,n-S.cn);c--)h+='<button class="ch" data-go="leitor" data-cap="'+c+'"><span>Capítulo '+lb(i,c)+'</span><small>'+(c===n?"mais recente":"")+'</small></button>';

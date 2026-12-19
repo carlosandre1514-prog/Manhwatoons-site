@@ -153,7 +153,7 @@
 <button type="button" class="au-back" data-go="perfil">← Perfil</button>
 <h1>Enviar obra</h1>
 <p class="s">Toda obra passa por revisão antes de ir ao ar. Só autores aprovados podem enviar.</p>
-<label>Título<input class="fi" type="text" id="et" maxlength="100"></label>
+<label>Título<input class="fi" type="text" id="eti" maxlength="100"></label>
 <label>Capa (JPG, PNG ou WebP, até 5 MB)<input class="fi" type="file" id="ec" accept="image/jpeg,image/png,image/webp"></label>
 <label>Páginas (até 20 imagens de 5 MB)<input class="fi" type="file" id="ep" accept="image/jpeg,image/png,image/webp" multiple></label>
 <label>Origem dos direitos<select class="fi" id="eo"><option value="">Selecione</option><option value="a">Sou o(a) autor(a) e titular</option><option value="l">Tenho autorização escrita do titular</option></select></label>
@@ -193,8 +193,8 @@
 
 <section class="v" id="perfil">
 <div class="pf"><div class="av" id="pa">?</div><div><h1 style="font-size:26px;font-weight:800" id="pn">Visitante</h1><span style="color:var(--mu);font-size:14px" id="pe">Entre para salvar seu progresso</span></div></div>
-<div class="sts"><div><b id="s1">0</b>obras lidas</div><div><b id="sfv">3</b>favoritos</div><div><b id="s2">0</b>capítulos alcançados</div><div><b id="s3">—</b>membro desde</div></div>
-<button class="ch" data-go="lib" data-i="2"><span>Meus favoritos</span><small id="pfn">3</small></button>
+<div class="sts"><div><b id="s1">0</b>obras lidas</div><div><b id="sfv">0</b>favoritos</div><div><b id="s2">0</b>capítulos alcançados</div><div><b id="s3">—</b>membro desde</div></div>
+<button class="ch" data-go="lib" data-i="2"><span>Meus favoritos</span><small id="pfn">0</small></button>
 <label class="ch" style="cursor:pointer"><span>Avisar de novos capítulos</span><input type="checkbox" checked style="accent-color:#00e05c;width:18px;height:18px"></label>
 <a class="ch" id="radm" href="admin/" hidden><span>Painel ADM</span><small>Gerenciar o site</small></a>
 <button class="ch" data-go="suporte"><span>Ajuda e suporte</span><small>Abrir ticket</small></button>
@@ -254,11 +254,11 @@
 <nav class="bot" id="bot" aria-label="Menu principal"></nav>
 
 <noscript>Ative o JavaScript para usar o Manhwa Toons.</noscript>
-<script src="js/app.js?v=29"></script>
+<script src="js/app.js?v=30"></script>
 <script src="js/auth-fx.js?v=2" defer></script>
-<script type="module" src="js/firebase.js?v=29"></script>
-<script type="module" src="js/extras.js?v=29"></script>
+<script type="module" src="js/firebase.js?v=30"></script>
+<script type="module" src="js/extras.js?v=30"></script>
 <script type="module" src="js/chat.js?v=29"></script>
-<script type="module" src="js/autor.js?v=2"></script>
+<script type="module" src="js/autor.js?v=3"></script>
 </body>
 </html>
