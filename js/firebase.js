@@ -28,6 +28,7 @@ const AE={"auth/invalid-credential":"E-mail ou senha incorretos.","auth/wrong-pa
 const am=e=>AE[e.code]||"Não foi possível concluir. Tente de novo.";
 const isOwner=u=>!!u&&(u.email||"").toLowerCase()===ADMIN_EMAIL&&u.emailVerified;
 const ik=(u,w)=>typeof u==="string"&&/^https:\/\/ik\.imagekit\.io\//.test(u)&&u.indexOf("?")<0?u+"?tr=w-"+w+",q-80":u;
+const urlOk=u=>typeof u==="string"&&/^https:\/\/[^\s'"()<>\\;]+$/.test(u)?u:"";
 const HID=new Set();
 const readLocal=()=>{try{return JSON.parse(localStorage.getItem("mt2"))||{}}catch(e){return {}}};
 
@@ -61,8 +62,8 @@ async function loadObras(){
   [W,G,ST,U,SY,WID,CL,TS].forEach(a=>{a.length=0});[CP,CPM].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));
   docs.forEach((d,i)=>{const o=d.data();WID.push(d.id);
     const nums=Array.isArray(o.chNums)?o.chNums.slice().sort((a,b)=>a-b):Array.from({length:o.chapters||0},(_,k)=>k+1);CL.push(nums);
-    W.push([o.title||"Sem título",o.cover?"url("+ik(o.cover,400)+") center/cover":GR[i%GR.length],o.rating||"—",nums.length]);
-    G.push(o.genre||"Fantasia");ST.push(o.status||"Em lançamento");SY.push(o.synopsis||"");U.push(docs.length-i);TS.push(o.updatedAt&&o.updatedAt.toMillis?o.updatedAt.toMillis():0)});
+    W.push([String(o.title||"Sem título"),urlOk(o.cover)?"url("+ik(o.cover,400)+") center/cover":GR[i%GR.length],String(o.rating||"—"),nums.length]);
+    G.push(String(o.genre||"Fantasia"));ST.push(String(o.status||"Em lançamento"));SY.push(String(o.synopsis||""));U.push(docs.length-i);TS.push(o.updatedAt&&o.updatedAt.toMillis?o.updatedAt.toMillis():0)});
   LN.length=0;for(let i=0;i<Math.min(4,W.length);i++)LN.push(i);
   applyState(cur);const k=WID.indexOf(cid);S.cur=k>-1?k:0;
 }
@@ -134,6 +135,9 @@ $("sair").onclick=async()=>{await signOut(auth);go("login")};
 /* ---------- sessão ---------- */
 async function onUser(u){
   await ready;
+  try{await entrar(u)}catch(e){console.error(e);UID=u.uid;ROLE="user";logged(u.displayName||(u.email||"").split("@")[0],u.email||"");refresh()}
+}
+async function entrar(u){
   const r=doc(db,C.users,u.uid);let s=await getDoc(r);
   if(!s.exists()){await setDoc(r,{name:u.displayName||u.email.split("@")[0],email:u.email,role:"user",createdAt:serverTimestamp(),fav:[],pr:{},last:null});s=await getDoc(r)}
   if((u.email||"").toLowerCase()===ADMIN_EMAIL&&!u.emailVerified){
@@ -148,7 +152,8 @@ async function onUser(u){
   UID=u.uid;ROLE=(isOwner(auth.currentUser)||tk||d.role==="admin")?"admin":"user";
   logged(d.name||u.email.split("@")[0],u.email);
   const loc=readLocal();
-  applyState({fav:[...new Set([...(d.fav||[]),...(loc.fav||[])])],pr:{...(loc.pr||{}),...(d.pr||{})},last:d.last||loc.last||null});
+  const pf={...(loc.pf||{})};Object.keys(d.pf||{}).forEach(k=>{pf[k]=Math.max(+pf[k]||0,+d.pf[k]||0)});
+  applyState({fav:[...new Set([...(d.fav||[]),...(loc.fav||[])])],pr:{...(loc.pr||{}),...(d.pr||{})},pf,last:d.last||loc.last||null});
   persist();refresh();
 }
 async function offUser(){
@@ -187,7 +192,7 @@ $("rp").onclick=async()=>{
 /* ---------- telas ---------- */
 function hero(){
   const h=$("hero");h.hidden=!W.length;if(!W.length)return;
-  $("hh").textContent=W[0][0];$("hg").innerHTML='<span class="tag">'+esc(G[0])+'</span><span class="tag">'+ST[0]+'</span>';$("hp").textContent=(SY[0]||"").slice(0,160);
+  $("hh").textContent=W[0][0];$("hg").innerHTML='<span class="tag">'+esc(G[0])+'</span><span class="tag">'+esc(ST[0])+'</span>';$("hp").textContent=(SY[0]||"").slice(0,160);
 }
 function stats(){
   $("s1").textContent=Object.keys(P.pf).filter(k=>P.pf[k]>0).length;

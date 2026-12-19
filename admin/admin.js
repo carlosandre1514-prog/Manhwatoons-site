@@ -224,7 +224,7 @@ async function denuncias(){
   const p=P(),s=await getDocs(query(collection(db,"denuncias"),where("status","==","aberta"),limit(50)));
   const docs=s.docs.slice().sort((a,b)=>(b.data().prioridade?1:0)-(a.data().prioridade?1:0));
   if(!docs.length)p.append(mu("Nada pendente."));
-  docs.forEach(x=>{const id=x.id,d=x.data(),r=x.ref,m=d.alvo.match(/[0-9a-f]{8}-[0-9a-f-]{27}|obra=([\w-]{3,60})/i),alvo=m&&(m[1]||m[0]);
+  docs.forEach(x=>{const id=x.id,d=x.data(),r=x.ref,m=String(d.alvo||"").match(/[0-9a-f]{8}-[0-9a-f-]{27}|(?:obra|leitor)=([\w-]{3,60})/i),alvo=m&&(m[1]||m[0]);
     p.append(E("div",{className:"it"},E("b",{textContent:(d.prioridade?"⚠ ":"")+d.motivo+" — "+d.alvo}),mu(d.email),E("span",{textContent:d.detalhes}),
       E("div",{className:"row"},
         alvo?btn("Ocultar agora",()=>run(async()=>{await setDoc(doc(db,"ocultas",alvo),{por:"denuncia",denunciaId:id,em:serverTimestamp()});await updateDoc(r,{status:"em_analise"});denuncias()})):mu("(sem ID reconhecido: ocultar manualmente)"),

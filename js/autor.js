@@ -30,7 +30,7 @@ finally{b.disabled=false}});
 async function tipoOk(f){if(f.size>MAXB)return false;const a=new Uint8Array(await f.slice(0,12).arrayBuffer()),s=String.fromCharCode(...a);
 return(a[0]==255&&a[1]==216&&a[2]==255)||s.slice(1,4)=="PNG"||(s.slice(0,4)=="RIFF"&&s.slice(8,12)=="WEBP")}
 q("#fe")?.addEventListener("submit",async e=>{e.preventDefault();msg("#eer","");q("#eok").hidden=true;
-const t=q("#et").value.trim(),c=q("#ec").files[0],ps=[...q("#ep").files].slice(0,20);
+const t=q("#eti").value.trim(),c=q("#ec").files[0],ps=[...q("#ep").files].slice(0,20);
 if(t.length<2)return msg("#eer","Informe o título.");if(!c||!ps.length)return msg("#eer","Envie a capa e ao menos uma página.");
 if(!q("#eo").value)return msg("#eer","Diga de onde vêm os direitos da obra.");
 if(!q("#ed").checked)return msg("#eer","Sem a declaração de responsabilidade, não dá para enviar.");
