@@ -107,6 +107,7 @@ function linkObra(){var id=(window.WID||[])[S.cur];return id?location.origin+loc
 $("osh").onclick=function(){var u=linkObra(),t=$("ot").textContent;if(navigator.share){navigator.share({title:t,url:u}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(u).then(function(){$("osh").textContent="Link copiado!";setTimeout(function(){$("osh").textContent="Compartilhar"},2000)})}else prompt("Copie o link:",u)};
 $("odn").onclick=function(){go("denuncia");$("dl").value=linkObra()};
 window.addEventListener("hashchange",hs);
+$("radm").addEventListener("click",function(e){e.preventDefault();location.assign(new URL("admin/",location.href.split("#")[0]).href)});
 function ap(){document.querySelectorAll(".chips button,.tabs button,[data-md]").forEach(function(b){b.setAttribute("aria-pressed",b.classList.contains("on")?"true":"false")})}
 document.addEventListener("click",function(){setTimeout(ap,0)});
 $("bp").onclick=function(e){var id=e.target.id;if(id==="bpp"&&BP>0)BP--;else if(id==="bpn")BP++;else return;rs(false);$("bg").scrollIntoView({block:"start"})};
