@@ -2,6 +2,7 @@
 body.auth{padding-bottom:0!important;overflow-x:hidden}
 body.auth header,body.auth .bot{display:none!important}
 #login.on,#cadastro.on,#recuperar.on,#autor.on,#envio.on,#denuncia.on{display:grid;place-items:center;min-height:100dvh;padding:20px 16px;position:relative;z-index:1}
+.auth-bg{display:none;pointer-events:none}
 body.auth .auth-bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;display:none;background:linear-gradient(180deg,#000 0%,#02100a 45%,#06291a 78%,#0a3d24 100%)}
 body.auth .auth-bg{display:block}
 .auth-bg .st{position:absolute;border-radius:50%;background:#fff;width:var(--s);height:var(--s);left:var(--x);top:var(--y);animation:bg-tw var(--d) ease-in-out var(--l) infinite}
